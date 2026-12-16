@@ -66,6 +66,30 @@ const els = {
 
 let toastTimer = null;
 
+const allDialogs = [
+  els.memberDetailDialog,
+  els.memberFormDialog,
+  els.schoolPickerDialog,
+  els.schoolDetailDialog,
+  els.schoolFormDialog,
+  els.contactsDialog
+];
+
+function syncModalScrollLock() {
+  const anyOpen = allDialogs.some((d) => d?.open);
+  document.documentElement.classList.toggle("modal-open", anyOpen);
+  document.body.classList.toggle("modal-open", anyOpen);
+}
+
+function openSheet(dialog) {
+  if (!dialog) return;
+  if (!dialog.open) {
+    dialog.showModal();
+  }
+  dialog.querySelector(".sheet-body")?.scrollTo(0, 0);
+  syncModalScrollLock();
+}
+
 function showToast(message) {
   els.toast.textContent = message;
   els.toast.classList.add("show");
@@ -916,7 +940,7 @@ function openMemberDetail(memberId) {
     </div>
   `;
 
-  els.memberDetailDialog.showModal();
+  openSheet(els.memberDetailDialog);
   document.getElementById("md-close").onclick = () => els.memberDetailDialog.close();
   document.getElementById("md-edit").onclick = () => {
     els.memberDetailDialog.close();
@@ -983,7 +1007,7 @@ function openMemberForm(existingMember, preselectedSchool) {
   };
 
   renderMemberFormDialog(isEdit);
-  els.memberFormDialog.showModal();
+  openSheet(els.memberFormDialog);
 }
 
 function renderMemberFormDialog(isEdit) {
@@ -1295,7 +1319,7 @@ function openSchoolPicker(onSelect) {
   };
 
   drawPicker();
-  els.schoolPickerDialog.showModal();
+  openSheet(els.schoolPickerDialog);
 }
 
 /* =========================== SCHOOL DETAIL & FORM =========================== */
@@ -1402,7 +1426,7 @@ function openSchoolDetail(schoolId) {
     </div>
   `;
 
-  els.schoolDetailDialog.showModal();
+  openSheet(els.schoolDetailDialog);
   document.getElementById("sd-close").onclick = () => els.schoolDetailDialog.close();
   document.getElementById("sd-edit").onclick = () => {
     els.schoolDetailDialog.close();
@@ -1558,7 +1582,7 @@ function openSchoolForm(existingSchool) {
     notes: existingSchool?.notes || ""
   });
 
-  els.schoolFormDialog.showModal();
+  els.schoolFormDialog.open ? null : openSheet(els.schoolFormDialog);
 }
 
 /* =========================== CONTACTS IMPORT (iPHONE REHBER) =========================== */
@@ -1647,7 +1671,7 @@ function openContactsGuideDialog(mode) {
     </div>
   `;
 
-  els.contactsDialog.showModal();
+  openSheet(els.contactsDialog);
   document.getElementById("cg-close").onclick = () => els.contactsDialog.close();
   document.getElementById("cg-pick-vcf").onclick = () => {
     els.vcfFileInput.value = "";
@@ -1835,9 +1859,7 @@ function openImportPreviewDialog(contacts) {
   };
 
   drawPreview();
-  if (!els.contactsDialog.open) {
-    els.contactsDialog.showModal();
-  }
+  openSheet(els.contactsDialog);
 }
 
 /* =========================== BACKUP & FILE INPUTS =========================== */
@@ -1939,8 +1961,31 @@ async function init() {
     btn.addEventListener("click", () => setTab(btn.dataset.tab));
   }
 
+  for (const dialog of allDialogs) {
+    dialog?.addEventListener("close", syncModalScrollLock);
+    dialog?.addEventListener("cancel", syncModalScrollLock);
+  }
+
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    let refreshing = false;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then((reg) => {
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") {
+            reg.update().catch(() => {});
+          }
+        });
+      })
+      .catch(() => {});
   }
 
   await db.open();

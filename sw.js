@@ -1,4 +1,4 @@
-const CACHE_NAME = "bayrampasa-sendika-v2";
+const CACHE_NAME = "bayrampasa-sendika-v3";
 
 const PRECACHE_URLS = [
   "./",
@@ -46,32 +46,33 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Network-first with cache fallback so updates apply immediately when online
+  // while remaining 100% functional offline.
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-
-      return fetch(event.request)
-        .then((networkResponse) => {
-          if (
-            networkResponse &&
-            networkResponse.status === 200 &&
-            networkResponse.type === "basic"
-          ) {
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseClone);
-            });
+    fetch(event.request)
+      .then((networkResponse) => {
+        if (
+          networkResponse &&
+          networkResponse.status === 200 &&
+          networkResponse.type === "basic"
+        ) {
+          const responseClone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseClone);
+          });
+        }
+        return networkResponse;
+      })
+      .catch(() =>
+        caches.match(event.request).then((cachedResponse) => {
+          if (cachedResponse) {
+            return cachedResponse;
           }
-          return networkResponse;
-        })
-        .catch(() => {
           if (event.request.mode === "navigate") {
             return caches.match("./index.html");
           }
           return new Response("", { status: 504, statusText: "Offline" });
-        });
-    })
+        })
+      )
   );
 });

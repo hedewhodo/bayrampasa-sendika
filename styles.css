@@ -512,6 +512,13 @@ textarea {
 }
 
 /* Native Dialog Sheets */
+html.modal-open,
+body.modal-open,
+body:has(dialog[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 dialog.sheet-dialog {
   width: min(100vw, 560px);
   max-width: 100vw;
@@ -526,8 +533,15 @@ dialog.sheet-dialog {
   overflow: hidden;
 }
 
+dialog.sheet-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+}
+
 @media (min-width: 640px) {
-  dialog.sheet-dialog {
+  dialog.sheet-dialog,
+  dialog.sheet-dialog[open] {
     margin: auto;
     border-radius: 20px;
     max-height: 86dvh;
@@ -540,8 +554,7 @@ dialog.sheet-dialog::backdrop {
 }
 
 .sheet-header {
-  position: sticky;
-  top: 0;
+  flex: 0 0 auto;
   z-index: 5;
   background: var(--bg-card);
   border-bottom: 0.5px solid var(--border);
@@ -561,13 +574,21 @@ dialog.sheet-dialog::backdrop {
 }
 
 .sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 16px;
   padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
-  max-height: calc(92dvh - 58px);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.sheet-body > * {
+  flex-shrink: 0;
 }
 
 /* Forms */

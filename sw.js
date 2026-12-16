@@ -1,4 +1,4 @@
-const CACHE_NAME = "bayrampasa-sendika-v3";
+const CACHE_NAME = "bayrampasa-sendika-v4";
 
 const PRECACHE_URLS = [
   "./",
